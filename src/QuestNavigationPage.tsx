@@ -1,8 +1,9 @@
 import { t } from './i18n/locale'
 import NavigationPage, { type NavigationTarget } from './NavigationPage'
-import { getQuest } from './data/quests'
+import { getQuest, useQuests } from './data/quests'
 
 export default function QuestNavigationPage({ id }: { id: string }) {
+  useQuests()
   const quest = getQuest(id)
   if (!quest) return <main className="screen-page"><h1>{t("Không tìm thấy quest")}</h1><a href="#/kham-pha">← {t("Bản đồ")}</a></main>
   const target: NavigationTarget = {

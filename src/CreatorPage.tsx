@@ -1,6 +1,6 @@
 import { t } from './i18n/locale'
 import {useState} from 'react'
-import {getQuest,quests} from './data/quests'
+import {getQuest,quests,useQuests} from './data/quests'
 import {getDestination,isDestinationsManaged,isStaticDestinationId} from './data/destinations'
 import {resolvePlacePhotoUrl,useDestinations} from './lib/placeContent'
 import LandmarkArt from './LandmarkArt'
@@ -10,6 +10,7 @@ import {QuestArtwork} from './QuestPlayerUi'
 import './CreatorPage.css'
 export default function CreatorPage({id,from='due-dau-an-50-nam'}:{id:string;from?:string}){
  const activeDestinations=useDestinations()
+ useQuests()
  const back=getQuest(from)?`#/quest/${from}`:getDestination(from)?`#/dia-diem/${from}`:'#/kham-pha'
  const visibleQuests=isDestinationsManaged()?quests.filter(q=>!isStaticDestinationId(q.id)||activeDestinations.some(p=>p.id===q.id)):quests
  const created=[...visibleQuests.map(q=>({id:q.id,title:q.title,href:`#/quest/${q.id}`,city:q.city,photo:getDestination(q.id)?.photo||''})),...activeDestinations.filter(p=>!quests.some(q=>q.id===p.id)).map(p=>({id:p.id,title:p.name,href:`#/dia-diem/${p.id}`,city:t("Đà Nẵng"),photo:p.photo||''}))]

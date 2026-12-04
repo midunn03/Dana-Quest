@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { quests } from './data/quests'
+import { quests, useQuests } from './data/quests'
 import { getDestination } from './data/destinations'
 import { resolvePlacePhotoUrl, useDestinations } from './lib/placeContent'
 import { t } from './i18n/locale'
@@ -8,6 +8,7 @@ import './HomeQuestCarousel.css'
 
 export default function HomeQuestCarousel() {
   useDestinations()
+  useQuests()
   const [active, setActive] = useState(0)
   const touchStart = useRef<number | null>(null)
   const move = (direction: number) => setActive(current => (current + direction + quests.length) % quests.length)

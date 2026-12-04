@@ -28,7 +28,7 @@ import {useLocale} from './i18n/LocaleProvider'
 import StartHub from './StartHub'
 import CoachMarks from './CoachMarks'
 import { isUxFlagEnabled } from './lib/uxFlags'
-import { getQuest } from './data/quests'
+import { getQuest, useQuests } from './data/quests'
 import { useQuestProgress } from './lib/useQuestProgress'
 import { getQuestPricing, usePremiumAccess } from './lib/premium'
 import { distanceMeters } from './lib/location'
@@ -56,10 +56,11 @@ export default function Explore(){
  const playerAvatar=auth?.status==='authenticated'?(resolveAvatar(auth.user?.avatarId)??avatars[0]):avatar
  const fitted=useRef('')
  const activeDestinations=useDestinations()
+ const activeQuests=useQuests()
  const {sprites}=usePlaceData()
  const [category,setCategory]=useState<DestinationCategory|'all'>('all')
  const [inView,setInView]=useState(false)
- const allEntries=useMemo(()=>mapEntries(mode,query,now,eventContext?.catalog,feed).filter(entry=>category==='all'||getDestination(entry.placeId??'')?.category===category),[mode,query,now,feed,eventContext?.catalog,locale,category,activeDestinations])
+ const allEntries=useMemo(()=>mapEntries(mode,query,now,eventContext?.catalog,feed).filter(entry=>category==='all'||getDestination(entry.placeId??'')?.category===category),[mode,query,now,feed,eventContext?.catalog,locale,category,activeDestinations,activeQuests])
  const entries=useMemo(()=>inView&&mapBounds?allEntries.filter(entry=>mapBounds.contains(entry.position)):allEntries,[allEntries,inView,mapBounds])
  const selected=entries.find(entry=>entry.id===selectedCandidate?.id)??null
  useEffect(()=>{if(selected?.id)Array.from(document.querySelectorAll<HTMLButtonElement>('.atlas-list>button')).find(button=>button.dataset.entryId===selected.id)?.scrollIntoView?.({block:'nearest'})},[selected?.id])

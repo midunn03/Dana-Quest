@@ -50,6 +50,32 @@ describe('Django managed places & events Node server integration', () => {
               places: [{ id: 'mi-quang-moi', name: 'Mì Quảng Mới', lat: 16.068, lng: 108.221 }],
             }), { status: 200 })
           }
+          if (href.endsWith('/api/game/quests')) {
+            return new Response(JSON.stringify({
+              managed: true,
+              quests: [{
+                id: 'quest-moi-admin',
+                title: 'Quest tạo từ Django Admin',
+                summary: 'Thử nghiệm chấm điểm',
+                city: 'Đà Nẵng',
+                area: 'Hải Châu',
+                startPosition: [16.068, 108.221],
+                estimatedMinutes: 10,
+                safetyNote: '',
+                checkpointOrder: ['cp-1'],
+                checkpoints: [{
+                  id: 'cp-1',
+                  title: 'Câu 1',
+                  story: '',
+                  instruction: '',
+                  placeLabel: 'Hải Châu',
+                  challenge: { type: 'text', prompt: 'Món ăn?', acceptedAnswers: ['Mì Quảng'] },
+                  reward: { xp: 30, coins: 25 },
+                  sourceUrls: [],
+                }],
+              }],
+            }), { status: 200 })
+          }
           return new Response(JSON.stringify({
             managed: true,
             items: [{
@@ -121,6 +147,20 @@ describe('Django managed places & events Node server integration', () => {
       }, { cookie, 'x-dana-user': userId })
       expect(attend.status).toBe(200)
       expect(attend.data.events.decisions[`le-hoi-moi-admin:${startMs}`].choice).toBe('attend')
+
+      // Grade a brand-new Quest defined only in Django Admin and verify wallet credits its coins
+      const qHeaders = { cookie, 'x-dana-user': userId }
+      expect((await req('POST', '/api/auth/quest-runs', { type: 'start', questId: 'quest-moi-admin' }, qHeaders)).status).toBe(200)
+      expect((await req('POST', '/api/auth/quest-runs', { type: 'confirm-arrival', questId: 'quest-moi-admin' }, qHeaders)).status).toBe(200)
+      expect((await req('POST', '/api/auth/quest-runs', { type: 'continue-story', questId: 'quest-moi-admin' }, qHeaders)).status).toBe(200)
+      const wrong = await req('POST', '/api/auth/quest-runs', { type: 'complete-checkpoint', questId: 'quest-moi-admin', checkpointId: 'cp-1', answer: 'Sai rồi' }, qHeaders)
+      expect(wrong.status).toBe(400)
+      const right = await req('POST', '/api/auth/quest-runs', { type: 'complete-checkpoint', questId: 'quest-moi-admin', checkpointId: 'cp-1', answer: 'mi quang' }, qHeaders)
+      expect(right.status).toBe(200)
+      expect(right.data.quests['quest-moi-admin'].completedCheckpointIds).toEqual(['cp-1'])
+      const walletRes = await req('GET', '/api/auth/wallet', undefined, qHeaders)
+      expect(walletRes.status).toBe(200)
+      expect(walletRes.data.balance).toBe(25)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

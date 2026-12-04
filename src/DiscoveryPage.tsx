@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { loadActivatedQuests, type ActivatedQuest } from './lib/activation'
 import { getDestination, isDestinationsManaged, isStaticDestinationId } from './data/destinations'
 import { resolvePlacePhotoUrl, useDestinations, usePlaceData } from './lib/placeContent'
-import { quests } from './data/quests'
+import { quests, useQuests } from './data/quests'
 import { searchText } from './lib/filters'
 import { useProgress } from './lib/useProgress'
 import { useQuestProgress } from './lib/useQuestProgress'
@@ -49,6 +49,7 @@ export default function DiscoveryPage({ mode = 'explore', activatedEnabled = fal
     return ()=>{alive=false}
   },[joined,activatedEnabled])
   const activeDestinations = useDestinations()
+  useQuests()
   const { content: adminContent } = usePlaceData()
   const managed = isDestinationsManaged()
   const activeById = new Map(activeDestinations.map(place => [place.id, place]))

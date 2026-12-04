@@ -3,7 +3,7 @@ import {useQuestNavigationGuard} from './lib/useQuestNavigationGuard'
 import QuestCover from './QuestCover'
 import { HeaderQuickToggles } from './PageTools'
 import { useEffect, useState } from 'react'
-import { getQuest } from './data/quests'
+import { getQuest, useQuests } from './data/quests'
 import { useQuestProgress } from './lib/useQuestProgress'
 import { usePlayerLocation } from './lib/usePlayerLocation'
 import { distanceMeters, hasArrived, type LocationSample } from './lib/location'
@@ -25,6 +25,7 @@ function DeviceLocation({onChange}:{onChange:(value:{sample:LocationSample|null;
  return error?<button className="due-text-button" onClick={retry}>{t("Thử lấy lại vị trí")}</button>:null
 }
 export default function DueStartPage({id='due-dau-an-50-nam'}:{id?:string}){
+ useQuests()
  const quest=getQuest(id)
  const auth=useOptionalAuth()
  const {hasAccess:hasQuestAccess}=usePremiumAccess(auth?.user?.id)

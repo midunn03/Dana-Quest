@@ -6,7 +6,7 @@ import {requestLogin} from './lib/authPrompt'
 import {displayText} from './lib/questDisplay'
 import {getNearbyGreenTransit} from './lib/ecoTransit'
 import GoldenHourBanner from './GoldenHourBanner'
-import {getQuest} from './data/quests'
+import {getQuest,useQuests} from './data/quests'
 import {presentQuest,publishedExperienceCount} from './lib/questPresentation'
 import {getDestination} from './data/destinations'
 import {useProgress} from './lib/useProgress'
@@ -29,6 +29,7 @@ import { getQuestPricing, openPremiumModal, usePremiumAccess } from './lib/premi
 const RouteMap=lazy(()=>import('./QuestPreviewMap'))
 export default function QuestDetailsPage({id}:{id:string}){
  useDestinations()
+ useQuests()
  const custom=usePlaceData().content[id],place=getDestination(id),legacy=!!place&&!getQuest(id),quest=presentQuest(id,custom),legacyData=useProgress(),auth=useAuth(),{state,dispatch,loading,busy,error,ready}=useQuestProgress(),community=useQuestCommunity(id)
  const startLat = place?.position?.[0] ?? quest?.checkpoints[0]?.position?.[0]
  const startLng = place?.position?.[1] ?? quest?.checkpoints[0]?.position?.[1]

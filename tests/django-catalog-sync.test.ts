@@ -6,9 +6,11 @@ import { mapEntries } from '../src/lib/mapEntries'
 import { publishedExperienceCount } from '../src/lib/questPresentation'
 import { parseEventCatalog, resolveEventImage } from '../src/data/events'
 import { occurrenceFor } from '../shared/event-policy.mjs'
+import { _resetQuestCatalogForTests, applyQuestCatalogPayload, getQuest, isQuestsManaged, quests } from '../src/data/quests'
 
 afterEach(() => {
   _resetPlaceCatalogForTests()
+  _resetQuestCatalogForTests()
 })
 
 describe('Django managed places & events frontend integration', () => {
@@ -134,5 +136,49 @@ describe('Django managed places & events frontend integration', () => {
     const entries = mapEntries('events', '', now, catalog as never, feed as never)
     expect(entries).toHaveLength(1)
     expect(entries[0].id).toBe('event:cau-rong-phun-lua')
+  })
+
+  it('overrides quest questions and answers live when Django manages quests', () => {
+    expect(isQuestsManaged()).toBe(false)
+    expect(quests.length).toBe(16)
+
+    applyQuestCatalogPayload({
+      managed: true,
+      quests: [
+        {
+          id: 'quest-moi-admin',
+          title: 'Hành trình mới từ Django Admin',
+          summary: 'Cốt truyện tạo ngay trên Admin',
+          city: 'Đà Nẵng',
+          area: 'Hải Châu',
+          startPosition: [16.068, 108.221],
+          estimatedMinutes: 10,
+          safetyNote: 'Đi bộ an toàn',
+          checkpointOrder: ['cau-hoi-1'],
+          checkpoints: [
+            {
+              id: 'cau-hoi-1',
+              title: 'Câu hỏi mở màn',
+              story: 'Câu chuyện mẫu',
+              instruction: 'Nhập đáp án',
+              placeLabel: 'Hải Châu',
+              challenge: { type: 'text', prompt: 'Đặc sản nổi tiếng?', acceptedAnswers: ['Mì Quảng'] },
+              reward: { xp: 40, coins: 15 },
+              sourceUrls: [],
+              hint: 'Món sợi vàng',
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(isQuestsManaged()).toBe(true)
+    expect(quests.length).toBe(1)
+    const live = getQuest('quest-moi-admin')
+    expect(live?.title).toBe('Hành trình mới từ Django Admin')
+    expect(live?.checkpoints[0].challenge.type).toBe('text')
+    if (live?.checkpoints[0].challenge.type === 'text') {
+      expect(live.checkpoints[0].challenge.acceptedAnswers).toEqual(['Mì Quảng'])
+    }
   })
 })

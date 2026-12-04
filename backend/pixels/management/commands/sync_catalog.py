@@ -1,12 +1,13 @@
 from django.core.management.base import BaseCommand
 
 from events.sync_catalog import sync_events_from_source
+from game.sync_quests import sync_quests_from_source
 from pixels.sync_catalog import sync_places_from_source
 
 
 class Command(BaseCommand):
     help = (
-        'Đồng bộ tự động cả Địa điểm (src/data/destinations.json) và Sự kiện (shared/city-events.json) '
+        'Đồng bộ tự động Địa điểm (destinations.json), Sự kiện (city-events.json) và Quest/Đáp án (questCatalog.json) '
         'vào Django Admin mà không ghi đè nội dung đã sửa tay.'
     )
 
@@ -32,3 +33,8 @@ class Command(BaseCommand):
         if e_removed:
             msg += f' Đã dọn {e_removed} sự kiện (mẫu) cũ.'
         self.stdout.write(msg)
+        q_created, q_filled, cp_created, cp_filled = sync_quests_from_source()
+        self.stdout.write(
+            f'Quest: tạo mới {q_created}, bổ sung {q_filled} quest; '
+            f'tạo mới {cp_created}, bổ sung {cp_filled} câu hỏi/đáp án.'
+        )

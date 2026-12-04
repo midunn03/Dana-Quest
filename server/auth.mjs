@@ -62,9 +62,10 @@ export function createAuthApi({ file = resolve('.data/accounts.json'), eventCloc
   const refreshLiveEvents = async () => {
     liveEvents = await djangoCatalog?.getEvents?.() ?? null
   }
+  const readLiveQuests = async () => (await djangoCatalog?.getQuests?.()) ?? null
   const game = createAccountData(resolve(dirname(file), 'players'), { readExtraPositions })
   const codes = createActivationStore(resolve(dirname(file), 'quest-codes.json'))
-  const questRuns = createQuestRuns(resolve(dirname(file), 'quest-runs'))
+  const questRuns = createQuestRuns(resolve(dirname(file), 'quest-runs'), { readCatalog: readLiveQuests })
   const eventCatalog=(owner,now=eventClock())=>[...(liveEvents??cityEventCatalog),...loadPresentationEvents(resolve(dirname(file),'presentation-events.json'),owner,now,presentationEnabled)]
   const accountFeatures = createAccountFeatures(resolve(dirname(file), 'account-features'), eventClock,eventCatalog,async owner=>{const state=await questRuns.read(owner);return !Object.values(state.quests).some(run=>!run.completedAt&&!run.paused)})
   const community = createQuestCommunity(resolve(dirname(file),'quest-community.json'))
@@ -84,6 +85,7 @@ export function createAuthApi({ file = resolve('.data/accounts.json'), eventCloc
   const greenMobility = createGreenMobilityStore(resolve(dirname(file), 'green-mobility'))
   const wallet = createWallet(resolve(dirname(file), 'wallets'), {
     readGame: owner => game.read(owner), readQuests: owner => questRuns.read(owner),
+    readQuestCatalog: readLiveQuests,
     readTransitClaims: owner => transit.read(owner),
     readStreakClaims: owner => streak.read(owner),
     readBadgeClaims: owner => badges.read(owner),

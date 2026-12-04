@@ -16,6 +16,7 @@ export default defineConfig({
       '/api/pixel': 'http://127.0.0.1:8000',
       '/media': 'http://127.0.0.1:8000',
       '/api/events': 'http://127.0.0.1:8000',
+      '/api/game': 'http://127.0.0.1:8000',
     },
   },
   plugins: [react(), {

@@ -11,6 +11,7 @@ export interface LiveDjangoPlace {
 export interface DjangoCatalogClient {
   getPlaces(): Promise<LiveDjangoPlace[] | null>
   getEvents(): Promise<Record<string, unknown>[] | null>
+  getQuests(): Promise<Record<string, unknown>[] | null>
   getCachedPlaces(): LiveDjangoPlace[] | null
   clearCache(): void
 }

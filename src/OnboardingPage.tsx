@@ -3,7 +3,7 @@ import { localized } from './i18n/locale'
 import { t } from './i18n/locale'
 import { useState } from 'react'
 import { useDestinations } from './lib/placeContent'
-import { quests } from './data/quests'
+import { quests, useQuests } from './data/quests'
 import { searchText } from './lib/filters'
 import { distanceMeters } from './lib/location'
 import { readTravelPlan, saveTravelPlan, type TravelPlan } from './lib/onboarding'
@@ -22,6 +22,7 @@ export function JourneyIcon({ kind }: { kind:string }) {
 }
 export default function OnboardingPage({ step }: { step:'city'|'plans'|'intro' }) {
   const destinations = useDestinations()
+  useQuests()
   const [query,setQuery]=useState(t("Đà Nẵng"))
   const [plan,setPlan]=useState<TravelPlan|null>(readTravelPlan)
   const [locating,setLocating]=useState(false)

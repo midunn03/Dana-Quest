@@ -13,8 +13,21 @@ from .rules import GameError, _number, empty_state
 
 
 @lru_cache(maxsize=1)
-def catalog():
+def _static_catalog():
     return json.loads((Path(settings.BASE_DIR).parent / 'src/data/questCatalog.json').read_text(encoding='utf-8'))
+
+
+def catalog():
+    """Đọc danh mục Quest từ Django Admin nếu đã có dữ liệu; chưa có thì dùng src/data/questCatalog.json."""
+    try:
+        from .models import Quest
+        if Quest.objects.exists():
+            rows = Quest.objects.select_related('place').prefetch_related('checkpoints')
+            items = [q.to_catalog_dict() for q in rows]
+            return [item for item in items if item['checkpoints']]
+    except Exception:
+        pass
+    return _static_catalog()
 
 
 def fresh():

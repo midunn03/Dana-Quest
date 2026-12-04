@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { quests } from './data/quests'
+import { quests, useQuests } from './data/quests'
 import { getDestination, isDestinationsManaged, isStaticDestinationId } from './data/destinations'
 import { useDestinations } from './lib/placeContent'
 import { searchText } from './lib/filters'
@@ -9,6 +9,7 @@ import './SearchDropdown.css'
 
 export default function SearchDropdown({ className = '' }: { className?: string }) {
   const activeDestinations = useDestinations()
+  useQuests()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const root = useRef<HTMLDivElement>(null)

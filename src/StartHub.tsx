@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react'
 import './StartHub.css'
 import { t } from './i18n/locale'
 import { isUxFlagEnabled } from './lib/uxFlags'
-import { quests, getQuest } from './data/quests'
+import { quests, getQuest, useQuests } from './data/quests'
 import { getDestination } from './data/destinations'
 import { useDestinations } from './lib/placeContent'
 import { useQuestProgress } from './lib/useQuestProgress'
@@ -20,6 +20,7 @@ export interface StartHubProps {
 
 export default function StartHub({ variant = 'inline', onSelectQuest, onDismiss: _onDismiss }: StartHubProps) {
   useDestinations()
+  useQuests()
   const [collapsed, setCollapsed] = useState(false)
   const { state: questState, loading: questLoading } = useQuestProgress()
   const { state: destState, loading: destLoading } = useProgress()

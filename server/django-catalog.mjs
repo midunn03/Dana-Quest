@@ -22,6 +22,7 @@ export function createDjangoCatalogClient({
   const cache = {
     places: { at: 0, value: null, pending: null },
     events: { at: 0, value: null, pending: null },
+    quests: { at: 0, value: null, pending: null },
   }
 
   async function load(key, pathname, parse) {
@@ -75,6 +76,16 @@ export function createDjangoCatalogClient({
         return data.items.filter(item => item && typeof item.id === 'string' && typeof item.title === 'string')
       })
     },
+    async getQuests() {
+      return load('quests', '/api/game/quests', data => {
+        if (!data || data.managed !== true || !Array.isArray(data.quests)) return null
+        return data.quests.filter(
+          item => item && typeof item.id === 'string' && typeof item.title === 'string'
+            && Array.isArray(item.checkpoints) && item.checkpoints.length > 0
+            && Array.isArray(item.checkpointOrder),
+        )
+      })
+    },
     getCachedPlaces() {
       if (active && Date.now() - cache.places.at >= ttlMs) {
         void this.getPlaces()
@@ -86,6 +97,8 @@ export function createDjangoCatalogClient({
       cache.places.value = null
       cache.events.at = 0
       cache.events.value = null
+      cache.quests.at = 0
+      cache.quests.value = null
     },
   }
 }
