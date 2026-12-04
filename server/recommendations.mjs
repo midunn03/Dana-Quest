@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { djangoCatalog } from './django-catalog.mjs'
 
 const destinations = JSON.parse(readFileSync(new URL('../src/data/destinations.json', import.meta.url), 'utf8'))
 const earthRadiusKm = 6371
@@ -13,12 +14,12 @@ function distanceKm(fromLatitude, fromLongitude, toLatitude, toLongitude) {
   return earthRadiusKm * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc))
 }
 
-export function rankNearbyDestinations(latitude, longitude, limit = 3) {
+export function rankNearbyDestinations(latitude, longitude, limit = 3, source = destinations) {
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) throw new RangeError('Invalid latitude')
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new RangeError('Invalid longitude')
   const resultLimit = Math.max(1, Math.min(6, Math.floor(Number.isFinite(limit) ? limit : 3)))
 
-  return destinations
+  return source
     .map(destination => {
       const km = distanceKm(latitude, longitude, destination.position[0], destination.position[1])
       const proximityScore = Math.max(0, 100 - km / maxNearbyKm * 100)
@@ -60,5 +61,6 @@ export function recommendationsApi(request, response, next) {
     return send(400, { error: 'Provide valid lat, lng, and integer limit parameters.' })
   }
 
-  return send(200, { items: rankNearbyDestinations(latitude, longitude, limit) })
+  const livePlaces = djangoCatalog.getCachedPlaces()
+  return send(200, { items: rankNearbyDestinations(latitude, longitude, limit, livePlaces ?? destinations) })
 }

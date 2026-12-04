@@ -71,7 +71,7 @@ class PhotoInline(admin.TabularInline):
     extra = 0
     verbose_name = 'ảnh minh họa'
     verbose_name_plural = 'Ảnh minh họa trong trang chi tiết (ảnh số nhỏ nhất hiện đầu tiên)'
-    fields = ('image', 'preview', 'caption', 'credit', 'order')
+    fields = ('image', 'preview', 'caption', 'credit', 'source_url', 'order')
     readonly_fields = ('preview',)
 
     @admin.display(description='Xem trước')
@@ -95,6 +95,10 @@ class PlaceAdmin(admin.ModelAdmin):
             'classes': ('collapse',),
             'description': 'Nhập mức đông theo từng giờ, từ 0 (vắng) đến 100 (rất đông). Để trống tất cả thì ứng dụng không hiện biểu đồ.',
             'fields': ('crowd_note',) + tuple(f'crowd_{hour}' for hour in CROWD_HOURS),
+        }),
+        ('Nguồn & xác minh (tùy chọn)', {
+            'classes': ('collapse',),
+            'fields': ('source_url', 'coordinate_source_url', 'coordinate_note', 'verification_note'),
         }),
     )
     inlines = [PhotoInline, SpriteInline]

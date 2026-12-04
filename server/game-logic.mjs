@@ -77,12 +77,13 @@ function validateStateShape(state) {
 
 // Validate saved records before writing or deciding whether recovery is needed.
 // Older saves can lack timestamps/redemptions; do not discard those saves.
-export function readGameState(state) {
+export function readGameState(state, extraPositions = null) {
   const invalid = () => { throw error(422, 'Tiến độ lưu không hợp lệ. Chưa ghi đè dữ liệu cũ.') }
   if (state?.version !== 1 || !state.destinations || typeof state.destinations !== 'object' || Array.isArray(state.destinations)) invalid()
   for (const [id, progress] of Object.entries(state.destinations)) {
     if (!progress || typeof progress.started !== 'boolean' || !Array.isArray(progress.selected) || !Array.isArray(progress.completed)) invalid()
-    const ids = storedDestinationIds.has(id) ? MISSION_IDS : []
+    const known = storedDestinationIds.has(id) || Boolean(extraPositions?.has(id))
+    const ids = known ? MISSION_IDS : []
     if (new Set(progress.selected).size !== progress.selected.length || new Set(progress.completed).size !== progress.completed.length ||
       progress.selected.some(item => !ids.includes(item)) || progress.completed.some(item => !progress.selected.includes(item)) ||
       (progress.started && (progress.selected.length < 5 || progress.selected.length > 10)) || (!progress.started && progress.completed.length > 0) ||
@@ -100,7 +101,7 @@ export function readGameState(state) {
 // Throws an error with .status (400) when the action is invalid or its
 // preconditions are not met. Unknown destinations, missions or rewards are
 // rejected; already-applied idempotent actions return the state unchanged.
-export function applyGameAction(state, action, photos = []) {
+export function applyGameAction(state, action, photos = [], extraPositions = null) {
   if (!action || typeof action !== 'object' || !['assign', 'complete', 'redeem', 'cancel'].includes(action.type)) throw error(400, 'Thao tác không hợp lệ.')
   validateStateShape(state)
   if (action.type === 'redeem') {
@@ -110,7 +111,8 @@ export function applyGameAction(state, action, photos = []) {
     return { ...state, redemptions: [...state.redemptions, { rewardId: action.rewardId, redeemedAt: Date.now() }] }
   }
   const destinationId = action.destinationId
-  if (typeof destinationId !== 'string' || !positions.has(destinationId)) throw error(400, 'Không tìm thấy địa điểm.')
+  const targetPosition = typeof destinationId === 'string' ? (extraPositions?.get(destinationId) ?? positions.get(destinationId)) : undefined
+  if (!targetPosition) throw error(400, 'Không tìm thấy địa điểm.')
   const progress = state.destinations[destinationId] ?? emptyProgress()
   if (action.type === 'cancel') {
     if (!progress.started) return state
@@ -134,7 +136,7 @@ export function applyGameAction(state, action, photos = []) {
   if (!progress.started || !progress.selected.includes(missionId)) throw error(400, 'Nhiệm vụ chưa được chọn hoặc chưa bắt đầu.')
   if (progress.completed.includes(missionId)) return state
   const kind = MISSION_KINDS[missionId]
-  if (kind === 'arrival' && !arrivalOk(action.location, positions.get(destinationId))) throw error(400, 'Vị trí chưa đạt điều kiện hoặc đã hết hạn. Hãy kiểm tra lại.')
+  if (kind === 'arrival' && !arrivalOk(action.location, targetPosition)) throw error(400, 'Vị trí chưa đạt điều kiện hoặc đã hết hạn. Hãy kiểm tra lại.')
   if (kind === 'photo' && !photos.some(photo => photo.id === `${destinationId}:${missionId}`)) throw error(400, 'Hãy lưu ảnh cho nhiệm vụ trước khi tự xác nhận hoàn thành.')
   const next = { ...progress, completed: [...progress.completed, missionId], completedAt: { ...progress.completedAt, [missionId]: Date.now() } }
   return { ...state, destinations: { ...state.destinations, [destinationId]: next } }

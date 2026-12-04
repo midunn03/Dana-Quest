@@ -140,3 +140,4 @@ SESSION_COOKIE_SAMESITE = 'Strict'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+AUTO_SYNC_CATALOG = os.environ.get('DJANGO_AUTO_SYNC_CATALOG', '1') == '1'

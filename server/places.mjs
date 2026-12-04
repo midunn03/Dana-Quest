@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { djangoCatalog } from './django-catalog.mjs'
 
 const destinations = JSON.parse(readFileSync(new URL('../src/data/destinations.json', import.meta.url), 'utf8'))
 const cache = new Map()
@@ -54,7 +55,9 @@ export async function placesApi(request, response, next) {
     response.end(JSON.stringify(body))
   }
   if (request.method !== 'GET') return send(405, { error: 'Method not allowed' })
-  const destination = destinations.find(item => item.id === url.searchParams.get('id'))
+  const livePlaces = await djangoCatalog.getPlaces()
+  const catalog = livePlaces ?? destinations
+  const destination = catalog.find(item => item.id === url.searchParams.get('id'))
   if (!destination) return send(404, { error: 'Destination not found' })
   try { return send(200, await fetchPlace(destination)) }
   catch (error) { return send(503, { error: error instanceof Error ? error.message : 'Place information unavailable' }) }

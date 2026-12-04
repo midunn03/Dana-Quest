@@ -4,8 +4,9 @@ import { interpolate } from './i18n/locale'
 import { t } from './i18n/locale'
 import { useEffect, useState } from 'react'
 import { loadActivatedQuests, type ActivatedQuest } from './lib/activation'
-import { destinations, getDestination } from './data/destinations'
-import { quests } from './data/quests'
+import { getDestination, isDestinationsManaged, isStaticDestinationId } from './data/destinations'
+import { resolvePlacePhotoUrl, useDestinations, usePlaceData } from './lib/placeContent'
+import { quests, useQuests } from './data/quests'
 import { searchText } from './lib/filters'
 import { useProgress } from './lib/useProgress'
 import { useQuestProgress } from './lib/useQuestProgress'
@@ -47,20 +48,33 @@ export default function DiscoveryPage({ mode = 'explore', activatedEnabled = fal
     loadActivatedQuests().then(items=>{if(alive){setActivated(items);setActivationLoading(false)}}).catch(cause=>{if(alive){setActivationError((cause as Error).message);setActivationLoading(false)}})
     return ()=>{alive=false}
   },[joined,activatedEnabled])
+  const activeDestinations = useDestinations()
+  useQuests()
+  const { content: adminContent } = usePlaceData()
+  const managed = isDestinationsManaged()
+  const activeById = new Map(activeDestinations.map(place => [place.id, place]))
+  const visibleQuests = managed
+    ? quests.filter(quest => !isStaticDestinationId(quest.id) || activeById.has(quest.id))
+    : quests
   const cards: Card[] = [
-    ...quests.filter(quest => !joined || Boolean(questState.quests[quest.id]) || (isPaidQuest(quest.id) && hasQuestAccess(quest.id))).map(quest => {
+    ...visibleQuests.filter(quest => !joined || Boolean(questState.quests[quest.id]) || (isPaidQuest(quest.id) && hasQuestAccess(quest.id))).map(quest => {
       const run = questState.quests[quest.id]
       const pricing = getQuestPricing(quest.id)
       const unlocked = hasQuestAccess(quest.id)
+      const livePlace = activeById.get(quest.id) ?? getDestination(quest.id)
+      const custom = adminContent[quest.id]
+      const photo = custom?.photos[0]?.url ?? livePlace?.photo
       const status = run
         ? (run.completedAt ? t("Đã hoàn thành") : t("Đang tham gia"))
         : (pricing.isPaid && unlocked ? t("✓ Đã mở khóa", "✓ Unlocked") : undefined)
-      return { photo:getDestination(quest.id)?.photo, id: quest.id, title: displayText(quest.title), area: getDestination(quest.id)?.name??displayText(quest.area), teaser: storyTeaser(quest.summary), description: interpolate("${0} thử thách (${1} phút)",[quest.checkpoints.length,quest.estimatedMinutes]), href: `#/quest/${quest.id}`, sample: quest.id==='due-dau-an-50-nam', status, kind: 'quest' as const, position: quest.startPosition, isPaid: pricing.isPaid, priceBadge: pricing.isPaid ? { label: unlocked ? t("✓ Đã mở khóa", "✓ Unlocked") : `★ ${pricing.currencyLabel}`, tone: (unlocked ? 'unlocked' : 'paid') as 'unlocked' | 'paid' } : { label: t("Miễn phí", "Free"), tone: 'free' as const } }
+      return { photo, id: quest.id, title: displayText(quest.title), area: livePlace?.name??displayText(quest.area), teaser: storyTeaser(custom?.description||quest.summary), description: interpolate("${0} thử thách (${1} phút)",[quest.checkpoints.length,quest.estimatedMinutes]), href: `#/quest/${quest.id}`, sample: quest.id==='due-dau-an-50-nam', status, kind: 'quest' as const, position: livePlace?.position ?? quest.startPosition, isPaid: pricing.isPaid, priceBadge: pricing.isPaid ? { label: unlocked ? t("✓ Đã mở khóa", "✓ Unlocked") : `★ ${pricing.currencyLabel}`, tone: (unlocked ? 'unlocked' : 'paid') as 'unlocked' | 'paid' } : { label: t("Miễn phí", "Free"), tone: 'free' as const } }
     }),
-    ...(joined ? Object.keys(state.destinations).map(getDestination).filter(place => !!place && state.destinations[place.id]?.started) : destinations).flatMap(place => {
+    ...(joined ? Object.keys(state.destinations).map(getDestination).filter(place => !!place && state.destinations[place.id]?.started) : activeDestinations).flatMap(place => {
       if (!place) return []
       const progress = state.destinations[place.id]
-      return [{ id: place.id, title: place.name, area: t("Đà Nẵng"), teaser: place.highlightReason, description: t("5–10 nhiệm vụ tự chọn", "5–10 selectable missions"), photo: place.photo, href: quests.some(q=>q.id===place.id)?`#/quest/${place.id}`:joined ? `#/nhiem-vu/${place.id}` : `#/dia-diem/${place.id}`, status: progress?.started ? (isDestinationComplete(progress) ? t("Đã hoàn thành") : interpolate("Đang tham gia (${0}/${1})",[progress.completed.length,progress.selected.length])) : undefined, kind: 'destination' as const, position: place.position }]
+      const custom = adminContent[place.id]
+      const photo = custom?.photos[0]?.url ?? place.photo
+      return [{ id: place.id, title: place.name, area: t("Đà Nẵng"), teaser: custom?.highlight || place.highlightReason, description: t("5–10 nhiệm vụ tự chọn", "5–10 selectable missions"), photo, href: quests.some(q=>q.id===place.id)?`#/quest/${place.id}`:joined ? `#/nhiem-vu/${place.id}` : `#/dia-diem/${place.id}`, status: progress?.started ? (isDestinationComplete(progress) ? t("Đã hoàn thành") : interpolate("Đang tham gia (${0}/${1})",[progress.completed.length,progress.selected.length])) : undefined, kind: 'destination' as const, position: place.position }]
     }),
   ]
   const activatedCards: Card[]=activated.flatMap(item=>{
@@ -129,7 +143,7 @@ export default function DiscoveryPage({ mode = 'explore', activatedEnabled = fal
     {activationError && <p role="alert" className="notice error">{t(activationError)}</p>}
     {!joinedLoading && <><div className="discovery-section-heading"><h2>{joined ? t("Hành trình đã tham gia") : query ? t("Kết quả tìm kiếm") : t("Các quest dành cho bạn")}</h2><span lang="en">{filtered.length} quest</span></div>
     <div className="discovery-grid quest-cover-grid">{filtered.map(card => <QuestCoverCard className="discovery-card" key={card.id} href={card.href} cover={
-      <div className={`discovery-card-image ${card.sample ? 'sample-cover' : ''}`}>{card.id==='due-dau-an-50-nam'?<img src={`${import.meta.env.BASE_URL}art/home/due-campus-hd.png`} alt={t('Cổng Trường Đại học Kinh tế – Đại học Đà Nẵng')} loading="lazy" width="1200" height="675"/>:card.photo ? <img src={`${import.meta.env.BASE_URL}${card.photo.replace(/^\//, '')}`} alt="" loading="lazy" /> : card.sample ? <svg viewBox="0 0 480 300" aria-hidden="true"><path fill="#173e48" d="M0 0h480v300H0z"/><circle cx="430" cy="50" r="140" fill="#285965"/><path fill="none" stroke="#e6bc67" strokeWidth="2" d="M30 260h420M345 95v115m-30-100h60m-46-13h32M90 250h300"/><text x="36" y="62" fill="#f5dfad" fontSize="22" fontWeight="400">{t("MẬT THƯ")}</text><text x="32" y="205" fill="#f5dfad" fontSize="140" fontWeight="400">✦</text><text x="245" y="212" fill="#f5dfad" fontSize="22">{t("Ký ức thành phố")}</text></svg> : <LandmarkArt id={card.id} />}</div>} bodyClassName="discovery-card-body">
+      <div className={`discovery-card-image ${card.sample ? 'sample-cover' : ''}`}>{card.id==='due-dau-an-50-nam'?<img src={`${import.meta.env.BASE_URL}art/home/due-campus-hd.png`} alt={t('Cổng Trường Đại học Kinh tế – Đại học Đà Nẵng')} loading="lazy" width="1200" height="675"/>:card.photo ? <img src={resolvePlacePhotoUrl(card.photo)} alt="" loading="lazy" /> : card.sample ? <svg viewBox="0 0 480 300" aria-hidden="true"><path fill="#173e48" d="M0 0h480v300H0z"/><circle cx="430" cy="50" r="140" fill="#285965"/><path fill="none" stroke="#e6bc67" strokeWidth="2" d="M30 260h420M345 95v115m-30-100h60m-46-13h32M90 250h300"/><text x="36" y="62" fill="#f5dfad" fontSize="22" fontWeight="400">{t("MẬT THƯ")}</text><text x="32" y="205" fill="#f5dfad" fontSize="140" fontWeight="400">✦</text><text x="245" y="212" fill="#f5dfad" fontSize="22">{t("Ký ức thành phố")}</text></svg> : <LandmarkArt id={card.id} />}</div>} bodyClassName="discovery-card-body">
       <div className="card-top-row">
         <span className="card-location">{card.area}</span>
         {/* [UX-FLOW] Badge phân biệt rõ 2 kiểu chơi */}

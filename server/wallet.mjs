@@ -8,7 +8,7 @@ const fail=(code,status=409)=>Object.assign(new Error(code),{status,code})
 const blocked=(receipts=[],reason='SOURCE_INVALID')=>({version:1,status:'reconciliation-required',reason,balance:null,entries:[],receipts})
 // The local API runs as one Node process. Every reconciliation/debit uses this
 // queue and an atomic rename; never run several server writers on this directory.
-export function createWallet(directory,{readGame,readQuests,readSourceBackup=async()=>null,readTransitClaims=async()=>null,readStreakClaims=async()=>null,readBadgeClaims=async()=>null,readGoldenHourClaims=async()=>null,readGreenMobilityClaims=async()=>null}) {
+export function createWallet(directory,{readGame,readQuests,readQuestCatalog=async()=>null,readSourceBackup=async()=>null,readTransitClaims=async()=>null,readStreakClaims=async()=>null,readBadgeClaims=async()=>null,readGoldenHourClaims=async()=>null,readGreenMobilityClaims=async()=>null}) {
  let queue=Promise.resolve()
  const filename=owner=>{if(typeof owner!=='string'||!/^[-\w]{1,80}$/.test(owner))throw fail('WALLET_OWNER',400);return join(directory,`${owner}.json`)}
  const serial=action=>{const task=queue.then(action);queue=task.catch(()=>{});return task}
@@ -28,8 +28,10 @@ export function createWallet(directory,{readGame,readQuests,readSourceBackup=asy
    const copy=quests.legacy
    for(const [id,progress]of Object.entries(copy?.destinations??{}))for(const mission of progress.completed??[])if(!legacy.destinations[id]?.completed?.includes(mission))throw fail('LEGACY_OVERLAP_UNRESOLVED')
    for(const [id,progress]of Object.entries(legacy.destinations))for(const mission of progress.completed)add(`legacy:${id}:${mission}`,10,progress.completedAt?.[mission])
+   const liveCatalog=await readQuestCatalog().catch(()=>null)
+   const activeCatalog=Array.isArray(liveCatalog)?liveCatalog:catalog
    for(const [id,run]of Object.entries(quests.quests)){
-    const quest=catalog.find(q=>q.id===id);if(!quest)throw fail('QUEST_UNKNOWN')
+    const quest=activeCatalog.find(q=>q.id===id)??catalog.find(q=>q.id===id);if(!quest)throw fail('QUEST_UNKNOWN')
     for(const checkpointId of run.completedCheckpointIds){const cp=quest.checkpoints.find(c=>c.id===checkpointId);if(!cp)throw fail('CHECKPOINT_UNKNOWN');add(`quest:${id}:${checkpointId}`,cp.reward.coins,run.completedAtByCheckpoint[checkpointId])}
    }
    if(readTransitClaims){

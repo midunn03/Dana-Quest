@@ -2,6 +2,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('quests', views.quest_catalog, name='quest_catalog'),
     path('streak/milestones', views.streak_milestones, name='streak_milestones'),
     path('badges', views.badge_catalog, name='badge_catalog'),
     path('golden-hours', views.golden_hour_challenges, name='golden_hour_challenges'),

@@ -6,7 +6,7 @@ import {challengeAnswerReady} from '../shared/quest-challenges.mjs'
 import ChallengeInput from './ChallengeInput'
 import QuestCover from './QuestCover'
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { getQuest } from './data/quests'
+import { getQuest, useQuests } from './data/quests'
 import { useQuestProgress } from './lib/useQuestProgress'
 import { PlayerIcon, PlayerDialog } from './QuestPlayerUi'
 import { displayText } from './lib/questDisplay'
@@ -23,6 +23,7 @@ type Dialog='menu'|'help'|'challenge-help'|'hint-confirm'|'hint'|'report'|'faq'|
 const dialogTitles:Record<Exclude<Dialog,null>,string>=localized({menu:'Menu',help:"Trợ giúp thử thách",'challenge-help':"Trợ giúp thử thách",'hint-confirm':"Mở gợi ý này?",hint:"Gợi ý quan sát",report:"Báo sự cố",faq:"Câu hỏi thường gặp",leave:"Rời màn chơi?",recap:"Câu chuyện đã mở",story:"Câu chuyện hiện tại",image:"Hình ảnh hành trình",guide:"Đường đến điểm bắt đầu",journey:"Các điểm dừng",memory:"Ảnh kỷ niệm",card:"Thẻ hành trình của bạn"})
 
 export default function QuestPlayPage({id}:{id:string}) {
+ useQuests()
  const quest=getQuest(id)
  const auth=useOptionalAuth()
  const user=auth?.user??null

@@ -13,6 +13,7 @@ import {useOptionalAuth} from './AuthContext'
 import {readAvatar,avatars,resolveAvatar} from './lib/avatar'
 import {usePlayerLocation} from './lib/usePlayerLocation'
 import { getDestination,categoryLabels,type DestinationCategory } from './data/destinations'
+import { useDestinations, usePlaceData } from './lib/placeContent'
 import { HeaderQuickToggles } from './PageTools'
 import QuestCover from './QuestCover'
 import {parseEvents,type EventItem} from './lib/events'
@@ -27,7 +28,7 @@ import {useLocale} from './i18n/LocaleProvider'
 import StartHub from './StartHub'
 import CoachMarks from './CoachMarks'
 import { isUxFlagEnabled } from './lib/uxFlags'
-import { getQuest } from './data/quests'
+import { getQuest, useQuests } from './data/quests'
 import { useQuestProgress } from './lib/useQuestProgress'
 import { getQuestPricing, usePremiumAccess } from './lib/premium'
 import { distanceMeters } from './lib/location'
@@ -54,9 +55,12 @@ export default function Explore(){
   :auth?.status==='checking'||auth?.status==='error'?false:eventContext?.enabled??true
  const playerAvatar=auth?.status==='authenticated'?(resolveAvatar(auth.user?.avatarId)??avatars[0]):avatar
  const fitted=useRef('')
+ const activeDestinations=useDestinations()
+ const activeQuests=useQuests()
+ const {sprites}=usePlaceData()
  const [category,setCategory]=useState<DestinationCategory|'all'>('all')
  const [inView,setInView]=useState(false)
- const allEntries=useMemo(()=>mapEntries(mode,query,now,eventContext?.catalog,feed).filter(entry=>category==='all'||getDestination(entry.placeId??'')?.category===category),[mode,query,now,feed,eventContext?.catalog,locale,category])
+ const allEntries=useMemo(()=>mapEntries(mode,query,now,eventContext?.catalog,feed).filter(entry=>category==='all'||getDestination(entry.placeId??'')?.category===category),[mode,query,now,feed,eventContext?.catalog,locale,category,activeDestinations,activeQuests])
  const entries=useMemo(()=>inView&&mapBounds?allEntries.filter(entry=>mapBounds.contains(entry.position)):allEntries,[allEntries,inView,mapBounds])
  const selected=entries.find(entry=>entry.id===selectedCandidate?.id)??null
  useEffect(()=>{if(selected?.id)Array.from(document.querySelectorAll<HTMLButtonElement>('.atlas-list>button')).find(button=>button.dataset.entryId===selected.id)?.scrollIntoView?.({block:'nearest'})},[selected?.id])
@@ -120,6 +124,7 @@ export default function Explore(){
    let iconAnchor:[number,number]
    let pinVariant=''
 
+   const customSprite=entry.placeId?sprites[entry.placeId]:undefined
    if(layout.mode==='hidden'){
     icon.className=`atlas-pin-symbol atlas-pin-far ${entry.kind}`
     iconSize=[1,1]
@@ -130,6 +135,18 @@ export default function Explore(){
     iconSize=[layout.widthPx,layout.heightPx]
     iconAnchor=[layout.anchorX,layout.anchorY]
     pinVariant=' is-dot'
+   } else if(customSprite&&!customSprite.ground){
+    icon.className=`atlas-pin-symbol ${entry.kind} atlas-landmark-icon`
+    const img=document.createElement('img')
+    img.src=customSprite.url
+    img.alt=''
+    img.style.width='100%'
+    img.style.height='100%'
+    img.style.objectFit='contain'
+    img.style.imageRendering='pixelated'
+    icon.appendChild(img)
+    iconSize=[48,54]
+    iconAnchor=[24,52]
    } else if(sampleIcon){
     icon.className=`atlas-pin-symbol ${entry.kind} atlas-landmark-icon atlas-landmark-sample`
     icon.innerHTML=pixelLandmarkSample(entry.placeId)
@@ -186,7 +203,7 @@ export default function Explore(){
     try { setMapBounds(instance.getBounds()) } catch {}
   }
   return()=>{group.remove()}
- },[allEntries,ready,mode,query,category,selected?.id,sample,zoom])
+ },[allEntries,ready,mode,query,category,selected?.id,sample,zoom,sprites])
 
  useEffect(()=>{
   const instance=map.current;if(!instance||ready===0||!showTransit||zoom<14)return
@@ -417,7 +434,7 @@ export default function Explore(){
     </div>
     <div className="atlas-category-filters" role="group" aria-label={t('Loại địa điểm','Place categories')}>
      <button aria-pressed={category==='all'} onClick={()=>{setCategory('all');setSelected(null)}}>{t('Tất cả','All')}</button>
-     {(['museum','landmark','park','beach','pagoda','nature','heritage'] as const).map(key=><button key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setSelected(null);setSheetSnap('half')}}>{categoryLabels[key]}</button>)}
+     {(['museum','landmark','park','beach','pagoda','nature','heritage','food'] as const).filter(key=>key!=='food'||activeDestinations.some(p=>p.category==='food')).map(key=><button key={key} aria-pressed={category===key} onClick={()=>{setCategory(key);setSelected(null);setSheetSnap('half')}}>{categoryLabels[key]}</button>)}
     </div>
     <button className="atlas-transit-chip" aria-pressed={showTransit} onClick={()=>setShowTransit(value=>!value)}>🚲 {t('Trạm xe xanh','Eco transit')}</button>
    </div>

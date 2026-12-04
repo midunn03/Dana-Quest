@@ -2,6 +2,7 @@ import { localeTag } from '../i18n/locale'
 import { interpolate } from '../i18n/locale'
 export interface EventItem {
   id: number
+  slug?: string
   title: string
   description: string
   kind: string
@@ -13,6 +14,7 @@ export interface EventItem {
   notifyBefore?: number
   featured?: boolean
   sourceUrl?: string
+  allDay?: boolean
   start: string
   end: string
   status: 'live' | 'soon' | 'later'
@@ -37,6 +39,8 @@ export function parseEvents(data: unknown): EventItem[] {
       const notifyBefore = raw.notifyBefore
       return {
         ...item,
+        ...(typeof raw.slug === 'string' && raw.slug.trim() ? { slug: raw.slug.trim() } : {}),
+        ...(raw.allDay === true ? { allDay: true } : {}),
         description: String(item.description ?? ''),
         kind: String(item.kind ?? 'other'),
         placeId: typeof item.placeId === 'string' ? item.placeId : null,

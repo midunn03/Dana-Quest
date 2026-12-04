@@ -10,10 +10,16 @@ def place_payload(place, position):
     return {
         'id': place.slug, 'name': place.name, 'lat': position[0], 'lng': position[1], 'category': place.category,
         'area': place.area, 'tags': place.tag_list(), 'featuredScore': place.featured_score,
+        'markerMeters': place.marker_meters,
         'highlight': place.highlight_reason, 'description': place.description, 'detail': place.detail,
         'activities': place.activity_list(), 'hours': place.hours, 'hoursNote': place.hours_note,
         'tip': place.tip, 'address': place.address, 'crowd': place.crowd_list(), 'crowdNote': place.crowd_note,
-        'photos': [{'url': photo.image.url, 'caption': photo.caption, 'credit': photo.credit} for photo in place.photos.all()],
+        'sourceUrl': place.source_url, 'coordinateSourceUrl': place.coordinate_source_url,
+        'coordinateNote': place.coordinate_note, 'verificationNote': place.verification_note,
+        'photos': [
+            {'url': photo.image.url, 'caption': photo.caption, 'credit': photo.credit, 'sourceUrl': photo.source_url}
+            for photo in place.photos.all()
+        ],
     }
 
 

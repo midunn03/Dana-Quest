@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
 from . import rules
-from accounts.ownership import owner_error
+from accounts.ownership import owner_error, public_owner_checked
 from .models import GamePhoto, GameState, GameStateBackup
 
 MAX_PHOTOS = 40
@@ -468,3 +468,24 @@ def cocheckin(request):
         'bonusCoins': coins if bonus_awarded else 0,
         'message': f'Thanh cong! Thuong "Di cung nhau" +{coins} xu!' if bonus_awarded else 'Check-in ghi nhan thanh cong.'
     })
+
+
+@public_owner_checked
+@require_http_methods(['GET'])
+def quest_catalog(request):
+    """GET /api/game/quests — danh mục Quest, câu hỏi, gợi ý và đáp án do Django Admin quản lý."""
+    from django.db.models import Q
+    from .models import Quest
+
+    managed = Quest.objects.exists()
+    rows = (
+        Quest.objects.filter(Q(place__isnull=True) | Q(place__is_active=True), is_active=True)
+        .select_related('place')
+        .prefetch_related('checkpoints')
+    )
+    items = []
+    for quest in rows:
+        payload = quest.to_catalog_dict()
+        if payload['checkpoints']:
+            items.append(payload)
+    return JsonResponse({'managed': managed, 'quests': items})

@@ -118,6 +118,10 @@ class Place(models.Model):
     address = models.CharField('Địa chỉ', max_length=200, blank=True)
     crowd = models.JSONField('Giờ đông đúc', default=list, blank=True)
     crowd_note = models.CharField('Ghi chú giờ đông đúc', max_length=200, blank=True, help_text='Ví dụ: Đông nhất vào buổi tối cuối tuần.')
+    source_url = models.URLField('Nguồn thông tin', max_length=500, blank=True)
+    coordinate_source_url = models.URLField('Nguồn tọa độ', max_length=500, blank=True)
+    coordinate_note = models.CharField('Ghi chú tọa độ', max_length=300, blank=True)
+    verification_note = models.CharField('Ghi chú xác minh', max_length=300, blank=True)
 
     class Meta:
         ordering = ['name']
@@ -217,6 +221,7 @@ class PlacePhoto(models.Model):
     image = models.ImageField('Ảnh', upload_to='place-photos/', validators=[validate_photo])
     caption = models.CharField('Chú thích', max_length=160, blank=True)
     credit = models.CharField('Nguồn / tác giả', max_length=160, blank=True)
+    source_url = models.URLField('Link nguồn ảnh', max_length=500, blank=True)
     order = models.PositiveIntegerField('Thứ tự', default=0)
 
     class Meta:

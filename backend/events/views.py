@@ -4,8 +4,8 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
 
-from .models import VN_TZ, Event
 from accounts.ownership import public_owner_checked
+from .models import VN_TZ, Event
 
 SOON_MINUTES = 60
 
@@ -25,7 +25,12 @@ def feed(request):
     first = now.date() - timedelta(days=1)  # lấy cả lần diễn ra qua nửa đêm từ hôm qua
     last = now.date() + timedelta(days=days)
     items = []
-    for event in Event.objects.filter(Q(place__isnull=True) | Q(place__is_active=True), is_active=True).select_related('place'):
+    queryset = (
+        Event.objects.filter(Q(place__isnull=True) | Q(place__is_active=True), is_active=True)
+        .exclude(status='cancelled')
+        .select_related('place')
+    )
+    for event in queryset:
         for start, end in event.occurrences(first, last):
             if end <= now:
                 continue
@@ -36,14 +41,30 @@ def feed(request):
                 status = 'soon' if minutes <= SOON_MINUTES else 'later'
             position = event.place.position() if event.place else None
             items.append({
-                'id': event.pk, 'title': event.title, 'description': event.description, 'kind': event.kind,
+                'id': event.pk, 'slug': event.slug, 'title': event.title, 'description': event.description, 'kind': event.kind,
                 'placeId': event.place.slug if event.place else None,
-                'placeName': event.place.name if event.place else '',
+                'placeName': event.place.name if event.place else event.location_text,
                 'placeLat': position[0] if position else None, 'placeLng': position[1] if position else None,
                 'radiusM': event.notify_radius_m, 'notifyBefore': event.notify_before_minutes,
                 'featured': event.is_featured, 'sourceUrl': event.source_url,
+                'allDay': event.all_day, 'eventStatus': event.status,
                 'start': start.isoformat(), 'end': end.isoformat(),
                 'status': status, 'minutesUntil': minutes,
             })
     items.sort(key=lambda item: item['start'])
     return JsonResponse({'now': now.isoformat(), 'items': items[:60]})
+
+
+@public_owner_checked
+@require_GET
+def catalog(request):
+    """Danh mục sự kiện đầy đủ do Django Admin quản lý (dùng cho trang #/su-kien, chi tiết và nhắc lịch)."""
+    now = datetime.now(VN_TZ)
+    managed = Event.objects.exists()
+    rows = (
+        Event.objects.filter(Q(place__isnull=True) | Q(place__is_active=True), is_active=True)
+        .exclude(status='cancelled')
+        .select_related('place')
+    )
+    items = [event.to_catalog_item(now) for event in rows]
+    return JsonResponse({'managed': managed, 'now': now.isoformat(), 'items': items})

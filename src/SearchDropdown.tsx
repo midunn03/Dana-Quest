@@ -1,20 +1,26 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { quests } from './data/quests'
-import { destinations, getDestination } from './data/destinations'
+import { quests, useQuests } from './data/quests'
+import { getDestination, isDestinationsManaged, isStaticDestinationId } from './data/destinations'
+import { useDestinations } from './lib/placeContent'
 import { searchText } from './lib/filters'
 import { t } from './i18n/locale'
 import { NavigationIcon } from './MainNavigation'
 import './SearchDropdown.css'
 
 export default function SearchDropdown({ className = '' }: { className?: string }) {
+  const activeDestinations = useDestinations()
+  useQuests()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const root = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
+  const visibleQuests = isDestinationsManaged()
+    ? quests.filter(q => !isStaticDestinationId(q.id) || activeDestinations.some(p => p.id === q.id))
+    : quests
   const items = [
-    ...quests.map(q => ({ key: `quest-${q.id}`, title: q.title, keywords: `${q.area} ${getDestination(q.id)?.name ?? ''}`, detail: t('Quest cốt truyện', 'Story quest'), href: `#/quest/${q.id}` })),
-    ...destinations.map(p => ({ key: `place-${p.id}`, title: p.name, keywords: p.highlightReason, detail: t('Địa điểm', 'Place'), href: quests.some(q => q.id === p.id) ? `#/quest/${p.id}` : `#/dia-diem/${p.id}` })),
+    ...visibleQuests.map(q => ({ key: `quest-${q.id}`, title: q.title, keywords: `${q.area} ${getDestination(q.id)?.name ?? ''}`, detail: t('Quest cốt truyện', 'Story quest'), href: `#/quest/${q.id}` })),
+    ...activeDestinations.map(p => ({ key: `place-${p.id}`, title: p.name, keywords: p.highlightReason, detail: t('Địa điểm', 'Place'), href: quests.some(q => q.id === p.id) ? `#/quest/${p.id}` : `#/dia-diem/${p.id}` })),
   ].filter(item => searchText(`${item.key} ${item.title} ${item.keywords} ${item.detail}`).includes(searchText(query)))
   useEffect(() => {
     const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false) }

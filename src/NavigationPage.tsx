@@ -6,6 +6,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { createBaseTileLayer } from './lib/mapTiles'
 import { getDestination } from './data/destinations'
+import { useDestinations } from './lib/placeContent'
 import PixelAvatar from './PixelAvatar'
 import { avatars, readAvatar } from './lib/avatar'
 import { usePlayerLocation } from './lib/usePlayerLocation'
@@ -113,6 +114,7 @@ export default function NavigationPage({ id, target, fromMap = false }: { id: st
   const { hasAccess: hasQuestAccess } = usePremiumAccess(auth?.user?.id)
   const { dispatch: questDispatch, busy: questBusy, error: questError } = useQuestProgress()
   const [arrivalModalDismissed, setArrivalModalDismissed] = useState(false)
+  useDestinations()
   const quest = getQuest(id)
   const destination = getDestination(id)
   const place: NavigationTarget | undefined = useMemo(() => target ?? (fromMap && (destination || quest) ? {

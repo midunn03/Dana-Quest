@@ -17,7 +17,7 @@ export function createEventsFeedProxy({
     } catch {
       return sendError(response, 400, 'Invalid request URL')
     }
-    if (url.pathname !== '/api/events/feed') return next()
+    if (url.pathname !== '/api/events/feed' && url.pathname !== '/api/events/catalog') return next()
     if (request.method !== 'GET') return sendError(response, 405, 'Method not allowed')
 
     const upstreamUrl = new URL(`${url.pathname}${url.search}`, `http://${host}:${port}`)

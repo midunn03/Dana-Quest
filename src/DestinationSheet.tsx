@@ -8,7 +8,7 @@ import DestinationGallery from './DestinationGallery'
 import { visitInfo } from './data/visitInfo'
 import { useLiveVisitInfo } from './lib/useLiveVisitInfo'
 import AdminGallery from './AdminGallery'
-import { usePlaceData } from './lib/placeContent'
+import { resolvePlacePhotoUrl, usePlaceData } from './lib/placeContent'
 
 type Drag = { pointerId: number; startX: number; startY: number; gallery: boolean; height: number; full: number; lastY: number; lastTime: number; velocity: number; moved: boolean }
 
@@ -20,7 +20,7 @@ export default function DestinationSheet({ place, onClose }: { place: Destinatio
   const { info, loading } = useLiveVisitInfo(place, fallbackInfo)
   const { sprites, content } = usePlaceData()
   const custom = content[place.id]
-  const thumb = custom?.photos[0]?.url ?? (place.photo?`${import.meta.env.BASE_URL}${place.photo.replace(/^\//,'')}`:sprites[place.id]?.url)
+  const thumb = custom?.photos[0]?.url ?? (place.photo ? resolvePlacePhotoUrl(place.photo) : sprites[place.id]?.url)
   const [expanded, setExpanded] = useState(false)
   const [visible, setVisible] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -132,7 +132,7 @@ export default function DestinationSheet({ place, onClose }: { place: Destinatio
       </div>
     </div>
     {custom ? <div className="sheet-body" id="destination-sheet-details">
-      <AdminGallery key={place.id} name={place.name} photos={custom.photos.length?custom.photos:place.photo?[{url:`${import.meta.env.BASE_URL}${place.photo.replace(/^\//,'')}`,caption:place.name,credit:''}]:[]}/>
+      <AdminGallery key={place.id} name={place.name} photos={custom.photos.length?custom.photos:place.photo?[{url:resolvePlacePhotoUrl(place.photo),caption:place.name,credit:''}]:[]}/>
       {custom.highlight && <p className="admin-highlight">{custom.highlight}</p>}
       {(custom.description || custom.detail) && <section className="sheet-detail-group visit-section"><h3>{t("Tổng quan")}</h3>{custom.description && <p>{custom.description}</p>}{custom.detail && <p>{custom.detail}</p>}</section>}
       {custom.activities.length > 0 && <section className="sheet-detail-group visit-section"><h3>{t("Gợi ý hoạt động")}</h3><ul>{custom.activities.map(activity => <li key={activity}>{activity}</li>)}</ul></section>}

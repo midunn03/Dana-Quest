@@ -18,6 +18,7 @@ import { createGroupStore } from './groups.mjs'
 import { readFileSync } from 'node:fs'
 import { clientAddress } from './auth-rate-limit.mjs'
 import { createPersistentLimiter } from './api-rate-limit.mjs'
+import { djangoCatalog as defaultDjangoCatalog } from './django-catalog.mjs'
 const cityEventCatalog=JSON.parse(readFileSync(new URL('../shared/city-events.json',import.meta.url),'utf8'))
 const questCatalog=JSON.parse(readFileSync(new URL('../src/data/questCatalog.json',import.meta.url),'utf8'))
 
@@ -52,11 +53,20 @@ function unique(users, email, phone, name, currentId = null) {
 const fail = (status, message) => Object.assign(new Error(message), { status })
 
 // Local development service: one Node process, durable accounts, in-memory sessions.
-export function createAuthApi({ file = resolve('.data/accounts.json'), eventClock = Date.now, presentationEnabled = process.env.DANA_PRESENTATION_EVENTS==='1', trustProxy = process.env.TRUST_PROXY==='1' } = {}) {
-  const game = createAccountData(resolve(dirname(file), 'players'))
+export function createAuthApi({ file = resolve('.data/accounts.json'), eventClock = Date.now, presentationEnabled = process.env.DANA_PRESENTATION_EVENTS==='1', trustProxy = process.env.TRUST_PROXY==='1', djangoCatalog = defaultDjangoCatalog } = {}) {
+  const readExtraPositions = async () => {
+    const live = await djangoCatalog?.getPlaces?.()
+    return live ? new Map(live.map(place => [place.id, place.position])) : null
+  }
+  let liveEvents = null
+  const refreshLiveEvents = async () => {
+    liveEvents = await djangoCatalog?.getEvents?.() ?? null
+  }
+  const readLiveQuests = async () => (await djangoCatalog?.getQuests?.()) ?? null
+  const game = createAccountData(resolve(dirname(file), 'players'), { readExtraPositions })
   const codes = createActivationStore(resolve(dirname(file), 'quest-codes.json'))
-  const questRuns = createQuestRuns(resolve(dirname(file), 'quest-runs'))
-  const eventCatalog=(owner,now=eventClock())=>[...cityEventCatalog,...loadPresentationEvents(resolve(dirname(file),'presentation-events.json'),owner,now,presentationEnabled)]
+  const questRuns = createQuestRuns(resolve(dirname(file), 'quest-runs'), { readCatalog: readLiveQuests })
+  const eventCatalog=(owner,now=eventClock())=>[...(liveEvents??cityEventCatalog),...loadPresentationEvents(resolve(dirname(file),'presentation-events.json'),owner,now,presentationEnabled)]
   const accountFeatures = createAccountFeatures(resolve(dirname(file), 'account-features'), eventClock,eventCatalog,async owner=>{const state=await questRuns.read(owner);return !Object.values(state.quests).some(run=>!run.completedAt&&!run.paused)})
   const community = createQuestCommunity(resolve(dirname(file),'quest-community.json'))
   const groups = createGroupStore(resolve(dirname(file),'groups.json'),{readMember:async owner=>{
@@ -75,6 +85,7 @@ export function createAuthApi({ file = resolve('.data/accounts.json'), eventCloc
   const greenMobility = createGreenMobilityStore(resolve(dirname(file), 'green-mobility'))
   const wallet = createWallet(resolve(dirname(file), 'wallets'), {
     readGame: owner => game.read(owner), readQuests: owner => questRuns.read(owner),
+    readQuestCatalog: readLiveQuests,
     readTransitClaims: owner => transit.read(owner),
     readStreakClaims: owner => streak.read(owner),
     readBadgeClaims: owner => badges.read(owner),
@@ -198,6 +209,7 @@ export function createAuthApi({ file = resolve('.data/accounts.json'), eventCloc
         if(req.headers['x-dana-user']!==session.userId)throw fail(409,'Tài khoản đã thay đổi. Hãy tải lại trang.')
         if(path==='/api/auth/account'&&req.method==='GET')return send(200,await accountFeatures.read(session.userId))
         if(path==='/api/auth/event-state'&&req.method==='GET'){
+          await refreshLiveEvents()
           const value=await accountFeatures.read(session.userId)
           return send(200,{events:value.events??{decisions:{},lastShown:0},enabled:value.preferences.inApp,serverNow:eventClock(),catalog:eventCatalog(session.userId)})
         }
@@ -288,6 +300,7 @@ export function createAuthApi({ file = resolve('.data/accounts.json'), eventCloc
       }
       if(path==='/api/auth/account'&&req.method==='POST')return send(200,await accountFeatures.update(session.userId,input))
       if(path==='/api/auth/event-state'&&req.method==='POST'){
+        await refreshLiveEvents()
         const value=await accountFeatures.update(session.userId,{...input,kind:'event'})
         return send(200,{events:value.events,enabled:value.preferences.inApp,serverNow:eventClock(),notice:value.eventResult?.notice??null,catalog:eventCatalog(session.userId)})
       }
