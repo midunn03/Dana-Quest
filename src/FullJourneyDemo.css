@@ -19,6 +19,16 @@
   box-sizing: border-box;
 }
 
+/* Chống Controls.css (min-height:44px) & index.css (uppercase) làm phình nút & chữ trong Demo */
+.app-shell .fjd-overlay :is(h1, h2, h3, h4, p, button, label, span, small, strong) {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.app-shell .fjd-overlay button {
+  min-height: 0;
+}
+
 .fjd-overlay.is-standalone {
   position: relative;
   min-height: 100dvh;

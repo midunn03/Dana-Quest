@@ -417,6 +417,8 @@ export default function NavigationPage({ id, target, fromMap = false }: { id: st
   const handleJoinBusRide = useCallback((match: BusRouteMatch) => {
     setActiveBusRide(match)
     setBusRideMinimized(false)
+    setShowDelayNudge(false)
+    lastMoveTimestamp.current = Date.now()
     void requestBusNotificationPermission()
     window.dispatchEvent(new CustomEvent('dana-toast', {
       detail: interpolate('🚌 Đã xác nhận tham gia Tuyến ${0}! Chơi minigame hoặc nhập giftcode trên xe để nhận thêm xu.', [match.route.code]),
@@ -563,9 +565,15 @@ export default function NavigationPage({ id, target, fromMap = false }: { id: st
     }
   }, [busMatches])
 
-  // Phát hiện Delay & Hiện Popup Nudge
+  // Phát hiện Delay & Hiện Popup Nudge (tự tắt hoàn toàn khi đang đi xe buýt)
   useEffect(() => {
-    if (!activeSample || simulating) return
+    if (!activeSample || simulating || activeBusRide) {
+      if (activeBusRide) {
+        lastMoveTimestamp.current = Date.now()
+        if (showDelayNudge) setShowDelayNudge(false)
+      }
+      return
+    }
     const currentPos: Point = [activeSample.latitude, activeSample.longitude]
 
     if (!lastPosCheck.current) {
@@ -581,7 +589,7 @@ export default function NavigationPage({ id, target, fromMap = false }: { id: st
     }
 
     const checkInterval = window.setInterval(() => {
-      if (showDelayNudge || simulating || !place) return
+      if (showDelayNudge || simulating || activeBusRide || !place) return
       const arrivedNow = hasArrived(activeSample, place.position)
       if (arrivedNow) return
 
@@ -593,7 +601,7 @@ export default function NavigationPage({ id, target, fromMap = false }: { id: st
     }, 4000)
 
     return () => window.clearInterval(checkInterval)
-  }, [activeSample, simulating, place, showDelayNudge])
+  }, [activeSample, simulating, activeBusRide, place, showDelayNudge])
 
   const stages = useMemo(() => {
     return navigation.initialRoute ? planStages(navigation.initialRoute) : []
@@ -1221,12 +1229,13 @@ export default function NavigationPage({ id, target, fromMap = false }: { id: st
         onExitRide={() => {
           setActiveBusRide(null)
           setBusRideMinimized(false)
+          lastMoveTimestamp.current = Date.now()
         }}
       />
     )}
 
-    {/* POPUP "ĐẬP VÔ MẶT" KHI NGƯỜI DÙNG DELAY / NGHỈ CHÂN */}
-    {showDelayNudge && !arrived && (
+    {/* POPUP "ĐẬP VÔ MẶT" KHI NGƯỜI DÙNG DELAY / NGHỈ CHÂN (tắt khi đang đi xe buýt) */}
+    {showDelayNudge && !arrived && !activeBusRide && (
       <div className="delay-nudge-overlay" role="dialog" aria-modal="true" aria-labelledby="delay-nudge-title">
         <div className="delay-nudge-modal">
           <div className="delay-nudge-badge">{t('⚡ TIẾP TỤC HÀNH TRÌNH NÀO!', '⚡ KEEP GOING!')}</div>

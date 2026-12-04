@@ -79,4 +79,43 @@ describe('BusRideCompanion workflow inside NavigationPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Mở màn hình chờ/ }))
     expect(await screen.findByRole('dialog', { name: /Đang đi xe buýt Tuyến 06/ })).toBeTruthy()
   })
+
+  it('suppresses the idle delay nudge popup while player is riding a DanaBus', async () => {
+    vi.useFakeTimers()
+    let geoSuccess!: PositionCallback
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ route: walkingFixture }) })))
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        watchPosition: vi.fn((ok: PositionCallback) => { geoSuccess = ok; return 15 }),
+        clearWatch: vi.fn(),
+      },
+      vibrate: vi.fn(),
+    })
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(800)
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(390)
+
+    render(
+      <div className="app-shell device-mobile-shell device-mobile">
+        <NavigationPage id="bai-bien-my-khe" fromMap />
+      </div>
+    )
+
+    act(() => {
+      geoSuccess({
+        coords: { latitude: 16.0603, longitude: 108.2233, accuracy: 10 },
+        timestamp: Date.now(),
+      } as GeolocationPosition)
+    })
+
+    // Join the bus ride
+    fireEvent.click(screen.getByRole('button', { name: /Xác nhận tham gia chuyến đi này$/ }))
+    expect(screen.getByRole('dialog', { name: /Đang đi xe buýt Tuyến 06/ })).toBeTruthy()
+
+    // Sit idle for 32 seconds while riding the bus -> delay nudge MUST NOT appear
+    act(() => {
+      vi.advanceTimersByTime(32_000)
+    })
+    expect(screen.queryByText(/BẠN ĐANG DỪNG LẠI À/i)).toBeNull()
+  })
 })

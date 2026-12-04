@@ -455,11 +455,11 @@ export default function BusRideCompanion({
                 </span>
               ) : (
                 <button type="button" className="bus-notif-btn" onClick={() => void handleEnableNotifications()}>
-                  🔔 {t('Bật thông báo reo khi sắp đến trạm', 'Enable stop arrival alerts')}
+                  🔔 {t('Báo khi sắp tới trạm', 'Enable stop alert')}
                 </button>
               )}
               <button type="button" className="bus-demo-near-btn" onClick={handleDemoApproaching}>
-                ⏩ {t('Demo sắp tới trạm', 'Demo stop alert')}
+                ⏩ {t('Demo tới trạm', 'Demo alert')}
               </button>
             </div>
           </section>
@@ -473,7 +473,7 @@ export default function BusRideCompanion({
               className={activeTab === 'quiz' ? 'is-active' : ''}
               onClick={() => setActiveTab('quiz')}
             >
-              🎮 {t('Minigame trên xe (+10 Xu)', 'On-bus Minigame (+10 Coins)')}
+              🎮 {t('Minigame (+10 Xu)', 'Minigame (+10 Coins)')}
             </button>
             <button
               type="button"
@@ -482,7 +482,7 @@ export default function BusRideCompanion({
               className={activeTab === 'giftcode' ? 'is-active' : ''}
               onClick={() => setActiveTab('giftcode')}
             >
-              🎁 {t('Quét QR / Giftcode (+15–20 Xu)', 'QR / Giftcode (+15–20 Coins)')}
+              🎁 {t('Quét QR / Giftcode', 'QR / Giftcode')}
             </button>
           </div>
 
