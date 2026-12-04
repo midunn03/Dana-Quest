@@ -5,7 +5,7 @@ import { applyGameAction, readGameState } from './game-logic.mjs'
 const error = (status, message) => Object.assign(new Error(message), { status })
 const empty = () => ({ revision: 0, state: { version: 1, destinations: {}, redemptions: [] }, photos: [] })
 const photoMeta = photo => ({ id: photo.id, destinationId: photo.destinationId, missionId: photo.missionId, createdAt: photo.createdAt })
-export function createAccountData(directory) {
+export function createAccountData(directory, { readExtraPositions = async () => null } = {}) {
   let queue = Promise.resolve()
   const filename = id => join(directory, `${id}.json`)
   async function read(id, photosMode = 'meta') {
@@ -16,7 +16,8 @@ export function createAccountData(directory) {
     try { data = JSON.parse(raw) }
     catch { throw error(422, 'Dữ liệu đã lưu trên máy chủ bị hỏng. Bạn có thể đặt lại tiến độ từ ứng dụng; bản sao dữ liệu hỏng được giữ lại.') }
     if (!data || !Number.isInteger(data.revision) || data.revision < 0 || !Array.isArray(data.photos)) throw error(422, 'Dữ liệu đã lưu không hợp lệ. Chưa ghi đè dữ liệu cũ.')
-    data.state = readGameState(data.state)
+    const extraPositions = await readExtraPositions()
+    data.state = readGameState(data.state, extraPositions)
     if (photosMode !== 'full' && Array.isArray(data.photos)) data.photos = data.photos.map(photoMeta)
     return data
   }
@@ -29,7 +30,8 @@ export function createAccountData(directory) {
     let parsed = null
     if (raw !== null) { try { parsed = JSON.parse(raw) } catch { parsed = null } }
     let healthy = false
-    try { readGameState(parsed?.state); healthy = Number.isInteger(parsed?.revision) && parsed.revision >= 0 && Array.isArray(parsed.photos) } catch { /* Keep the original record in the recovery backup below. */ }
+    const extraPositions = await readExtraPositions()
+    try { readGameState(parsed?.state, extraPositions); healthy = Number.isInteger(parsed?.revision) && parsed.revision >= 0 && Array.isArray(parsed.photos) } catch { /* Keep the original record in the recovery backup below. */ }
     if (healthy) throw error(400, 'Dữ liệu không bị hỏng, không cần đặt lại.')
     if (raw !== null) await writeFile(`${filename(id)}.corrupt-${Date.now()}`, raw, { mode: 0o600 })
     const fresh = empty()
@@ -53,7 +55,8 @@ export function createAccountData(directory) {
       const current = await read(id, 'full')
       if (input.revision !== current.revision) throw error(409, 'Dữ liệu đã thay đổi trên thiết bị khác. Đang tải lại.')
       if (input.kind === 'action') {
-        current.state = applyGameAction(current.state, input.action, current.photos)
+        const extraPositions = await readExtraPositions()
+        current.state = applyGameAction(current.state, input.action, current.photos, extraPositions)
       } else if (input.kind === 'photo') {
         const photo = input.photo
         const progress = current.state.destinations[photo?.destinationId]

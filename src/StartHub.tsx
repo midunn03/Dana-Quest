@@ -5,6 +5,7 @@ import { t } from './i18n/locale'
 import { isUxFlagEnabled } from './lib/uxFlags'
 import { quests, getQuest } from './data/quests'
 import { getDestination } from './data/destinations'
+import { useDestinations } from './lib/placeContent'
 import { useQuestProgress } from './lib/useQuestProgress'
 import { useProgress } from './lib/useProgress'
 import { usePlayerLocation } from './lib/usePlayerLocation'
@@ -18,6 +19,7 @@ export interface StartHubProps {
 }
 
 export default function StartHub({ variant = 'inline', onSelectQuest, onDismiss: _onDismiss }: StartHubProps) {
+  useDestinations()
   const [collapsed, setCollapsed] = useState(false)
   const { state: questState, loading: questLoading } = useQuestProgress()
   const { state: destState, loading: destLoading } = useProgress()

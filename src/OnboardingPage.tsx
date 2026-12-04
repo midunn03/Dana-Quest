@@ -2,7 +2,7 @@ import { interpolate } from './i18n/locale'
 import { localized } from './i18n/locale'
 import { t } from './i18n/locale'
 import { useState } from 'react'
-import { destinations } from './data/destinations'
+import { useDestinations } from './lib/placeContent'
 import { quests } from './data/quests'
 import { searchText } from './lib/filters'
 import { distanceMeters } from './lib/location'
@@ -21,6 +21,7 @@ export function JourneyIcon({ kind }: { kind:string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]||paths.pin}/></svg>
 }
 export default function OnboardingPage({ step }: { step:'city'|'plans'|'intro' }) {
+  const destinations = useDestinations()
   const [query,setQuery]=useState(t("Đà Nẵng"))
   const [plan,setPlan]=useState<TravelPlan|null>(readTravelPlan)
   const [locating,setLocating]=useState(false)

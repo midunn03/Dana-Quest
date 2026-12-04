@@ -16,9 +16,10 @@ import LocationCheck from './LocationCheck'
 import PhotoMission from './PhotoMission'
 import QuestLinks from './QuestLinks'
 import ConfirmDialog from './ConfirmDialog'
-import { usePlaceData } from './lib/placeContent'
+import { useDestinations, usePlaceData } from './lib/placeContent'
 
 export default function DestinationPage({ id }: { id: string }) {
+  useDestinations()
   const [count, setCount] = useState(5)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)

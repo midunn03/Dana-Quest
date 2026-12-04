@@ -6,5 +6,5 @@ export interface NearbyRecommendation {
   highlightReason: string
 }
 
-export declare function rankNearbyDestinations(latitude: number, longitude: number, limit?: number): NearbyRecommendation[]
+export declare function rankNearbyDestinations(latitude: number, longitude: number, limit?: number, source?: unknown[]): NearbyRecommendation[]
 export declare function recommendationsApi(request: IncomingMessage, response: ServerResponse, next: (error?: Error) => void): void

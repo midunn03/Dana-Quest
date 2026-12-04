@@ -11,7 +11,7 @@ import {presentQuest,publishedExperienceCount} from './lib/questPresentation'
 import {getDestination} from './data/destinations'
 import {useProgress} from './lib/useProgress'
 import {isDestinationComplete,requiredCount} from './lib/rules'
-import {usePlaceData} from './lib/placeContent'
+import {useDestinations,usePlaceData} from './lib/placeContent'
 import QuestCover from './QuestCover'
 import AdminGallery from './AdminGallery'
 import {useQuestProgress} from './lib/useQuestProgress'
@@ -28,6 +28,7 @@ import { getQuestPricing, openPremiumModal, usePremiumAccess } from './lib/premi
 
 const RouteMap=lazy(()=>import('./QuestPreviewMap'))
 export default function QuestDetailsPage({id}:{id:string}){
+ useDestinations()
  const custom=usePlaceData().content[id],place=getDestination(id),legacy=!!place&&!getQuest(id),quest=presentQuest(id,custom),legacyData=useProgress(),auth=useAuth(),{state,dispatch,loading,busy,error,ready}=useQuestProgress(),community=useQuestCommunity(id)
  const startLat = place?.position?.[0] ?? quest?.checkpoints[0]?.position?.[0]
  const startLng = place?.position?.[1] ?? quest?.checkpoints[0]?.position?.[1]

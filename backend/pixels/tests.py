@@ -2,7 +2,7 @@ from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
 
-from pixels.models import TransitStation
+from pixels.models import Place, PlacePhoto, TransitStation
 
 
 class TransitStationTests(TestCase):
@@ -72,3 +72,49 @@ class TransitStationTests(TestCase):
         self.assertIn('v-active', ids)
         self.assertNotIn('unverified', ids)
         self.assertNotIn('inactive', ids)
+
+
+class PlaceCatalogSyncTests(TestCase):
+    def test_seed_places_imports_from_source_without_overwriting_admin_edits(self):
+        Place.objects.create(
+            slug='cau-rong',
+            name='Cầu Rồng',
+            description='Mô tả admin đã chỉnh tay',
+            latitude=16.0611,
+            longitude=108.2277,
+        )
+        call_command('seed_places')
+        self.assertEqual(Place.objects.count(), 15)
+        cau_rong = Place.objects.get(slug='cau-rong')
+        self.assertEqual(cau_rong.description, 'Mô tả admin đã chỉnh tay')
+        self.assertTrue(cau_rong.source_url.startswith('https://'))
+        self.assertGreaterEqual(PlacePhoto.objects.filter(place=cau_rong).count(), 1)
+
+        # Re-running is idempotent and does not duplicate photos
+        photo_count = PlacePhoto.objects.count()
+        call_command('seed_places')
+        self.assertEqual(Place.objects.count(), 15)
+        self.assertEqual(PlacePhoto.objects.count(), photo_count)
+
+    def test_places_api_reflects_add_edit_and_disable(self):
+        call_command('seed_places', '--no-photos')
+        Place.objects.create(
+            slug='mi-quang-moi',
+            name='Mì Quảng Mới',
+            category='food',
+            latitude=16.068,
+            longitude=108.221,
+            area='Hải Châu, Đà Nẵng',
+        )
+        Place.objects.filter(slug='bai-bien-nam-o').update(is_active=False)
+
+        response = self.client.get('/api/pixel/places')
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload['managed'])
+        ids = {item['id'] for item in payload['places']}
+        self.assertIn('mi-quang-moi', ids)
+        self.assertNotIn('bai-bien-nam-o', ids)
+        food_item = next(item for item in payload['places'] if item['id'] == 'mi-quang-moi')
+        self.assertEqual(food_item['category'], 'food')
+        self.assertEqual(food_item['name'], 'Mì Quảng Mới')
