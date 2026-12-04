@@ -2,7 +2,7 @@
 .fjd-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2500;
+  z-index: 2600;
   background: rgba(11, 31, 46, 0.8);
   backdrop-filter: blur(8px);
   display: flex;
@@ -10,7 +10,7 @@
   justify-content: center;
   padding: 12px;
   box-sizing: border-box;
-  font-family: inherit;
+  font-family: 'Dana Home Sans', 'Segoe UI', system-ui, sans-serif;
 }
 
 .fjd-overlay *,
@@ -224,31 +224,51 @@
   background: #d7eef5;
 }
 
+.fjd-map-pin-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  pointer-events: none;
+}
+
+.fjd-bus-icon-wrap,
+.fjd-map-landmark-marker {
+  background: transparent;
+  border: 0;
+}
+
 .fjd-map-pin-label {
   display: inline-block;
   background: #153b55;
   color: #fffef6;
   border: 2px solid #ffd24c;
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 3px 9px;
   font-size: 11px;
   font-weight: 800;
+  line-height: 1.2;
   white-space: nowrap;
   box-shadow: 0 4px 10px rgba(15, 42, 62, 0.35);
 }
 
 .fjd-map-bus-marker {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 26px;
-  border-radius: 8px;
+  gap: 2px;
+  width: 74px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
   background: #facc15;
   border: 2px solid #153b55;
   color: #153b55;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
   box-shadow: 0 4px 12px rgba(21, 59, 85, 0.38);
 }
 

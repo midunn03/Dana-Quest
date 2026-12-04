@@ -31,6 +31,7 @@ describe('FullJourneyDemo — pure full-screen gameplay simulation', () => {
 
     const dialog = await screen.findByRole('dialog', { name: /Hành trình Dana Quest/i })
     expect(dialog).toBeTruthy()
+    expect(dialog.parentElement).toBe(document.body)
     expect(screen.getByLabelText('Thời gian hành trình').textContent).toContain('06:00')
 
     // Explicitly assert NO video-player / demo timeline clutter exists
@@ -61,6 +62,12 @@ describe('FullJourneyDemo — pure full-screen gameplay simulation', () => {
       vi.advanceTimersByTime(4000)
     })
     expect(screen.getByText(/2 phút nữa xe buýt điện Tuyến 05 sắp đến trạm dừng này/i)).toBeTruthy()
+
+    // Once player reaches Trạm Số 9 Lê Duẩn (~11s), banner shows "Đã tới trạm" instead of misleading ~0m
+    act(() => {
+      vi.advanceTimersByTime(7500)
+    })
+    expect(screen.getByText('Đã tới trạm')).toBeTruthy()
 
     // Tap confirm boarding -> Stage 2 (Bus ride)
     fireEvent.click(screen.getByRole('button', { name: /Xác nhận tham gia chuyến đi này/i }))

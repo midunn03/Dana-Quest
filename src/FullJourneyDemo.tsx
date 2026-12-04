@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -62,7 +63,7 @@ const DEMO_SON_TRA_PATH: [number, number][] = [
 ]
 
 const START_POINT: [number, number] = [16.06861, 108.2219]
-const BUS_BOARD_STOP: [number, number] = [16.07171, 108.2238]
+const BUS_BOARD_STOP: [number, number] = [16.07173, 108.22382]
 const BUS_ALIGHT_STOP: [number, number] = [16.07059, 108.24532]
 const LINH_UNG_POINT: [number, number] = [16.1002055, 108.2778816]
 
@@ -106,45 +107,61 @@ function DemoLeafletMap({ mode, progress, busApproachProgress, avatar }: DemoMap
   const route05 = useMemo(() => DANABUS_ROUTES.find(r => r.code === '05'), [])
   const route05ApproachSegment = useMemo(() => {
     const dir = route05?.directions.di
-    if (!dir) return [[16.07465, 108.21923], [16.07383, 108.22189], BUS_BOARD_STOP] as [number, number][]
-    return slicePolylineSegment(dir.polyline, 0.80, 0.871)
+    if (!dir) return [[16.07465, 108.21923], [16.07383, 108.22007], [16.07133, 108.22041], BUS_BOARD_STOP] as [number, number][]
+    const startStop = dir.stops.find(s => s.id === '05-di-09')
+    const boardStop = dir.stops.find(s => s.id === '05-di-11')
+    const fromProg = startStop ? startStop.progress : 0.80
+    const toProg = boardStop ? boardStop.progress : 0.871
+    return slicePolylineSegment(dir.polyline, fromProg, toProg)
   }, [route05])
 
   const route05RideSegment = useMemo(() => {
     const dir = route05?.directions.di
-    if (!dir) return [BUS_BOARD_STOP, [16.07248, 108.23052], BUS_ALIGHT_STOP] as [number, number][]
-    return slicePolylineSegment(dir.polyline, 0.871, 1.0)
+    if (!dir) return [BUS_BOARD_STOP, [16.07252, 108.23052], BUS_ALIGHT_STOP] as [number, number][]
+    const boardStop = dir.stops.find(s => s.id === '05-di-11')
+    const fromProg = boardStop ? boardStop.progress : 0.871
+    return slicePolylineSegment(dir.polyline, fromProg, 1.0)
   }, [route05])
 
   useEffect(() => {
     const el = containerRef.current
     if (!el) return
 
-    const initialCenter: [number, number] = mode === 'start-to-bus' ? [16.0706, 108.2229] : [16.0865, 108.2615]
+    const initialCenter: [number, number] = mode === 'start-to-bus' ? [16.0708, 108.2221] : [16.0865, 108.2615]
     const initialZoom = mode === 'start-to-bus' ? 16 : 13
     const map = L.map(el, { zoomControl: false, attributionControl: false }).setView(initialCenter, initialZoom)
     createBaseTileLayer().addTo(map)
 
     if (mode === 'start-to-bus') {
       L.polyline(DEMO_WALK_TO_BUS, { color: '#2563eb', weight: 5, dashArray: '7 7', opacity: 0.9 }).addTo(map)
-      L.polyline(route05ApproachSegment, { color: '#eab308', weight: 5, opacity: 0.9 }).addTo(map)
+      L.polyline(route05ApproachSegment, { color: '#eab308', weight: 5, opacity: 0.92 }).addTo(map)
       L.polyline(route05RideSegment, { color: '#16a34a', weight: 4, opacity: 0.65, dashArray: '6 6' }).addTo(map)
+
+      L.circleMarker(BUS_BOARD_STOP, {
+        radius: 6,
+        color: '#153b55',
+        weight: 2.5,
+        fillColor: '#facc15',
+        fillOpacity: 1,
+        interactive: false,
+      }).addTo(map)
 
       L.marker(START_POINT, {
         icon: L.divIcon({
           className: 'fjd-map-pin-wrap',
           html: '<span class="fjd-map-pin-label">🎭 Nhà hát Trưng Vương</span>',
-          iconSize: [154, 24],
-          iconAnchor: [77, 30],
+          iconSize: [180, 26],
+          iconAnchor: [90, -8],
         }),
       }).addTo(map)
 
       L.marker(BUS_BOARD_STOP, {
+        zIndexOffset: 900,
         icon: L.divIcon({
           className: 'fjd-map-pin-wrap',
           html: '<span class="fjd-map-pin-label">🚏 Trạm Số 9 Lê Duẩn</span>',
-          iconSize: [144, 24],
-          iconAnchor: [72, 28],
+          iconSize: [180, 26],
+          iconAnchor: [90, -28],
         }),
       }).addTo(map)
 
@@ -154,8 +171,8 @@ function DemoLeafletMap({ mode, progress, busApproachProgress, avatar }: DemoMap
         icon: L.divIcon({
           className: 'fjd-bus-icon-wrap',
           html: '<div class="fjd-map-bus-marker">🚌 05⚡</div>',
-          iconSize: [46, 26],
-          iconAnchor: [23, 13],
+          iconSize: [74, 28],
+          iconAnchor: [37, 6],
         }),
       }).addTo(map)
     } else {
@@ -166,8 +183,8 @@ function DemoLeafletMap({ mode, progress, busApproachProgress, avatar }: DemoMap
         icon: L.divIcon({
           className: 'fjd-map-pin-wrap',
           html: '<span class="fjd-map-pin-label">🚏 CV Biển Đông</span>',
-          iconSize: [116, 24],
-          iconAnchor: [58, 26],
+          iconSize: [140, 26],
+          iconAnchor: [70, -8],
         }),
       }).addTo(map)
 
@@ -188,8 +205,8 @@ function DemoLeafletMap({ mode, progress, busApproachProgress, avatar }: DemoMap
         icon: L.divIcon({
           className: 'fjd-map-pin-wrap',
           html: '<span class="fjd-map-pin-label">🛕 Chùa Linh Ứng – Bãi Bụt</span>',
-          iconSize: [168, 24],
-          iconAnchor: [84, 26],
+          iconSize: [190, 26],
+          iconAnchor: [95, 28],
         }),
       }).addTo(map)
     }
@@ -205,7 +222,7 @@ function DemoLeafletMap({ mode, progress, busApproachProgress, avatar }: DemoMap
         className: 'navigation-player-marker',
         html: avatarEl,
         iconSize: [40, 50],
-        iconAnchor: [20, 48],
+        iconAnchor: [20, 54],
       }),
     }).addTo(map)
 
@@ -448,8 +465,9 @@ export default function FullJourneyDemo({ onClose, standalone = false }: { onClo
   const ch2Selected = elapsedSec >= 84.5
 
   const base = import.meta.env.BASE_URL || '/'
+  const walkToBusRemainingMeters = Math.max(0, Math.round((1 - walkToBusProgress) * 400))
 
-  return (
+  const overlay = (
     <div
       className={`fjd-overlay ${standalone ? 'is-standalone' : ''}`}
       role={standalone ? 'main' : 'dialog'}
@@ -493,10 +511,10 @@ export default function FullJourneyDemo({ onClose, standalone = false }: { onClo
             <section className="fjd-map-stage" aria-label="Bản đồ xuất phát từ Nhà hát Trưng Vương">
               <div className="fjd-map-banner-top">
                 <span className="fjd-ellipsis">
-                  📍 <strong>Nhà hát Trưng Vương</strong> → <strong>Chùa Linh Ứng</strong>
+                  📍 <strong>Nhà hát Trưng Vương</strong> → <strong>Trạm Số 9 Lê Duẩn</strong>
                 </span>
                 <span className="fjd-map-dist-pill">
-                  ~{Math.max(0, Math.round((1 - walkToBusProgress) * 400))}m
+                  {walkToBusRemainingMeters > 0 ? `~${walkToBusRemainingMeters}m` : 'Đã tới trạm'}
                 </span>
               </div>
 
@@ -1069,4 +1087,10 @@ export default function FullJourneyDemo({ onClose, standalone = false }: { onClo
       </div>
     </div>
   )
+
+  if (!standalone && typeof document !== 'undefined') {
+    return createPortal(overlay, document.body)
+  }
+
+  return overlay
 }

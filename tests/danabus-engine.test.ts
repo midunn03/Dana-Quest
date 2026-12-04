@@ -103,4 +103,21 @@ describe('DanaBus 2026 schedule engine (500m stops + destination on route + 2km 
     })
     expect(toDue.some(m => m.route.code === '08' && m.direction === 'di')).toBe(true)
   })
+
+  it('keeps Route 05 outbound polyline smooth without sharp U-turn hairpin spikes', () => {
+    const r05 = DANABUS_ROUTES.find(r => r.code === '05')
+    expect(r05).toBeTruthy()
+    const pts = r05!.directions.di.polyline
+    const bearing = (a: [number, number], b: [number, number]) => {
+      const lat1 = (a[0] * Math.PI) / 180
+      const lat2 = (b[0] * Math.PI) / 180
+      const dLng = ((b[1] - a[1]) * Math.PI) / 180
+      return ((Math.atan2(Math.sin(dLng) * Math.cos(lat2), Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng)) * 180) / Math.PI + 360) % 360
+    }
+    for (let i = 1; i < pts.length - 1; i++) {
+      const diff = Math.abs(bearing(pts[i - 1], pts[i]) - bearing(pts[i], pts[i + 1])) % 360
+      const turn = diff > 180 ? 360 - diff : diff
+      expect(turn).toBeLessThan(140)
+    }
+  })
 })
